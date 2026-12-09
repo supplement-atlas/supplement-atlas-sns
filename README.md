@@ -15,7 +15,7 @@ X は x.com の予約投稿機能に、週1回まとめて予約します。
 ```
 sns投稿管理.xlsx ──(export_posts.py)──▶ data/posts.json ＋ images/*.jpg
                                     └─(make_schedule.py)──▶ data/schedule.csv（いつ・どの投稿）
-GitHub Actions（朝7:17・夜21:17）──(scripts/post.py)──▶ Threads・Instagram に投稿 ─▶ data/log.csv に記録
+GitHub Actions（毎時。朝7:17・夜21:17を過ぎた未投稿の枠を出す）──(scripts/post.py)──▶ Threads・Instagram に投稿 ─▶ data/log.csv に記録
 GitHub Actions（毎週水曜3:00）──(scripts/refresh_tokens.py)──▶ トークンを延長して Secrets を上書き
 data/log.csv ＋ data/x_log.csv ──(sync_log_to_xlsx.py)──▶ 管理表の「最終投稿日」「投稿回数」
 schedule.csv ──(x_week.py)──▶ X予約一覧（14本）→ 確認 → x.com で予約 → x_log.csv
@@ -76,7 +76,7 @@ schedule.csv ──(x_week.py)──▶ X予約一覧（14本）→ 確認 → x
 ## ふだんの運用
 
 ### 毎日（自動）
-- 朝7:17・夜21:17ごろ（GitHub の混雑で数十分遅れることがある）に Threads・Instagram へ投稿
+- 朝7:17・夜21:17を過ぎたら Threads・Instagram へ投稿。Actions は毎時17分に動き、まだ出していない枠があれば出す（GitHub の実行が数時間遅れても抜けない。投稿時刻から18時間を過ぎた枠と、3回失敗した枠は自動では出さない）
 - 失敗すると GitHub から登録メールに通知が届く。Actions の画面でログを見られる
 
 ### 週1回（Claude と一緒に）
@@ -101,7 +101,7 @@ schedule.csv ──(x_week.py)──▶ X予約一覧（14本）→ 確認 → x
 | `AUTOPOST_PAUSED` | `1` | 自動投稿を止める（消すと再開） |
 | `IG_STORY` | `1` | Instagram のストーリーズにも同じ画像を出す（リンクスタンプは API では付けられない） |
 
-投稿時刻を変えるときは `.github/workflows/post.yml` の `cron`（**日本時間−9時間**で書く）を直す。
+投稿時刻を変えるときは `scripts/post.py` の `SLOT_TIME`（日本時間）を直す（`.github/workflows/post.yml` の cron は毎時のままでよい）。
 
 ---
 

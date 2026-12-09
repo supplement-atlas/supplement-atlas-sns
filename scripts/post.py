@@ -187,10 +187,50 @@ def check_tokens():
     return 0 if ok else 1
 
 
+SLOT_TIME = {"am": (7, 17), "pm": (21, 17)}   # 投稿時刻（JST）
+DUE_WINDOW = timedelta(hours=18)                # 投稿時刻からこの時間までは遅れても出す
+MAX_ERRORS = 3                                  # 同じ枠で失敗がこの回数になったら、その枠はあきらめる
+
+
+def find_due_slot(now):
+    """投稿時刻を過ぎていて、まだ出し終えていない一番古い枠（日付, am/pm）を返す。
+
+    GitHub の定期実行は数時間遅れたり飛ばされたりするので、毎時動かして
+    「出し忘れがあれば出す」方式にしている（実行した時刻で朝・夜を決めない）。
+    """
+    posts = {p["id"]: p for p in json.loads(POSTS.read_text(encoding="utf-8"))}
+    log = read_csv(LOG)
+    ok = {(r["date"], r["slot"], r["platform"]) for r in log if r["status"] == "ok"}
+    errors = {}
+    for r in log:
+        if r["status"] != "ok":
+            k = (r["date"], r["slot"], r["platform"])
+            errors[k] = errors.get(k, 0) + 1
+    due = []
+    for r in read_csv(SCHEDULE):
+        h, m = SLOT_TIME.get(r["slot"], (None, None))
+        if h is None:
+            continue
+        at = datetime.fromisoformat(r["date"]).replace(hour=h, minute=m, tzinfo=JST)
+        if not (at <= now <= at + DUE_WINDOW):
+            continue
+        post = posts.get(r["id"], {})
+        need = ["threads"] + (["instagram"] if post.get("instagram_caption") else [])
+        left = [p for p in need if (r["date"], r["slot"], p) not in ok
+                and errors.get((r["date"], r["slot"], p), 0) < MAX_ERRORS]
+        if left:
+            due.append((at, r["date"], r["slot"]))
+    if not due:
+        return None
+    due.sort()
+    return due[0][1], due[0][2]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--date", help="投稿日（JST）例 2026-11-01。省略時は今日")
-    ap.add_argument("--slot", choices=["am", "pm"], help="省略時は今の時刻（15時より前は am）")
+    ap.add_argument("--slot", choices=["am", "pm"],
+                    help="date も slot も省略すると、投稿時刻を過ぎてまだ出していない枠を自動で選ぶ")
     ap.add_argument("--only", choices=["threads", "instagram"], help="片方だけ投稿する")
     ap.add_argument("--dry-run", action="store_true", help="投稿せずに内容だけ表示する")
     ap.add_argument("--check", action="store_true", help="投稿せずに鍵と画像URLだけ確かめる")
@@ -199,13 +239,21 @@ def main():
         return check_tokens()
 
     now = datetime.now(JST)
-    day = args.date or now.date().isoformat()
-    slot = args.slot or ("am" if now.hour < 15 else "pm")
     dry = args.dry_run or os.environ.get("DRY_RUN") == "1"
 
     if os.environ.get("AUTOPOST_PAUSED") == "1":
         print("一時停止中（AUTOPOST_PAUSED=1）なので投稿しません")
         return 0
+
+    if args.date or args.slot:
+        day = args.date or now.date().isoformat()
+        slot = args.slot or ("am" if now.hour < 15 else "pm")
+    else:
+        found = find_due_slot(now)
+        if not found:
+            print("いま出す予定はありません（投稿済み、または投稿時刻の前です）")
+            return 0
+        day, slot = found
 
     sched = [r for r in read_csv(SCHEDULE) if r["date"] == day and r["slot"] == slot]
     if not sched:
@@ -218,8 +266,13 @@ def main():
         print(f"::error::{pid} が posts.json にありません")
         return 1
 
-    done = {(r["platform"]) for r in read_csv(LOG)
-            if r["date"] == day and r["slot"] == slot and r["status"] == "ok"}
+    slot_log = [r for r in read_csv(LOG) if r["date"] == day and r["slot"] == slot]
+    done = {r["platform"] for r in slot_log if r["status"] == "ok"}
+    if not (args.date or args.slot):   # 自動のときは、何度も失敗した側は出し直さない
+        for p in ("threads", "instagram"):
+            if sum(1 for r in slot_log if r["platform"] == p and r["status"] != "ok") >= MAX_ERRORS:
+                print(f"{p}: この枠は {MAX_ERRORS} 回失敗したので自動では出し直しません")
+                done.add(p)
     image_url = f"{image_base_url()}/{post['image']}" if post["image"] else ""
     print(f"{day} {slot}: {pid}（{post['page']}／{post['pattern']}）")
     print(f"画像: {image_url or 'なし'}")

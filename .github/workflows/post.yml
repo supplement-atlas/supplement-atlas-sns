@@ -3,15 +3,16 @@ name: SNS自動投稿
 
 on:
   schedule:
-    - cron: "17 22 * * *"   # 毎朝 7:17（日本時間）※GitHubの混雑で数分〜数十分遅れることがあります
-    - cron: "17 12 * * *"   # 毎晩 21:17（日本時間）
+    # 毎時17分に動き、投稿時刻（朝7:17・夜21:17）を過ぎてまだ出していない枠があれば出す。
+    # GitHub の定期実行は数時間遅れたり飛ばされたりするので、1日2回だけだと夜の分が抜けていた（2026-12）
+    - cron: "17 * * * *"
   workflow_dispatch:         # 手動実行（Actions の画面の「Run workflow」）
     inputs:
       date:
         description: "投稿日（例 2026-11-01）。空なら今日"
         required: false
       slot:
-        description: "am（朝）/ pm（夜）。空なら今の時刻で判断"
+        description: "am（朝）/ pm（夜）。日付も枠も空なら、まだ出していない枠を自動で選ぶ"
         required: false
       only:
         description: "threads / instagram（片方だけ出すとき）。空なら両方"
