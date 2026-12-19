@@ -171,3 +171,5 @@ posted_at,date,slot,id,platform,status,media_id,permalink,note
 2026-12-19T09:40:02+09:00,2026-12-19,am,I-092,threads,ok,18141644029645094,https://www.threads.com/@supplement_atlas/post/DhHD8KEmpdT,
 2026-12-19T09:40:17+09:00,2026-12-19,am,I-092,instagram,ok,18028817225717867,https://www.instagram.com/p/DhHD93TGrSA/,
 2026-12-19T22:22:33+09:00,2026-12-19,pm,memory-3,threads,ok,18118879748332467,https://www.threads.com/@supplement_atlas/post/DhIbM-2la4j,
+2026-12-20T07:18:02+09:00,2026-12-20,am,C-004,threads,ok,18115228250190418,https://www.threads.com/@supplement_atlas/post/DhJYe6TDydv,
+2026-12-20T07:18:07+09:00,2026-12-20,am,C-004,instagram,error,,,HTTP 400: Media ID is not available（code 9007/2207027）
