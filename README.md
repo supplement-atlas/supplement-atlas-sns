@@ -1,6 +1,6 @@
 # サプリメント図鑑 SNS自動投稿
 
-> **2026-12-30 から運用を停止中。** 自動投稿は `.github/workflows/post.yml` の schedule を止めてある。鍵の週1回の自動延長は、再開できるように動かしたまま。
+> **2026-12-30 から運用を停止中。** 自動投稿は `.github/workflows/post.yml` の schedule を止めてある。X・Threads・Instagram のアカウントは削除済みで、鍵の自動延長も止めた。再開するにはアカウントと鍵を作り直す。
 
 Threads・Instagram へ 1日2回、自動で投稿する仕組みです（GitHub Actions・無料）。
 X は x.com の予約投稿機能に、週1回まとめて予約します。
