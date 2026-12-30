@@ -92,6 +92,27 @@ schedule.csv ──(x_week.py)──▶ X予約一覧（14本）→ 確認 → x
    - **注意**：作り直すと、その日以降の予定がすべて入れ替わる。X の予約済み分とずれないよう、開始日は X の予約が終わっている週の翌日にする
 3. `git add -A`・`git commit`・`git push`
 
+### 時刻どおりに起動する設定（cron-job.org）
+GitHub の定期実行（schedule）は毎時の設定でも1日3〜4回しか動かず、夜の分が深夜〜翌朝にずれる（2026-12-30 確認）。外部の無料サービス cron-job.org から決まった時刻に起動する。GitHub の毎時の定期実行は予備として残す。**登録・鍵の入力はユーザーが行う。鍵はチャットやファイルに書かない。**
+
+1. GitHub で起動専用の鍵を作る（Settings → Developer settings → Fine-grained tokens）
+   - 名前 `sns-autopost-trigger`、対象は `supplement-atlas-sns` だけ、権限は **Actions: Read and write** だけ（SECRETS_PAT は使い回さない）
+2. cron-job.org でジョブを1つ作る
+
+| 項目 | 値 |
+|---|---|
+| URL | `https://api.github.com/repos/supplement-atlas/supplement-atlas-sns/actions/workflows/post.yml/dispatches` |
+| 時刻 | 毎日 7時・21時の 17分と47分（タイムゾーン Asia/Tokyo） |
+| メソッド | POST |
+| ヘッダー1 | `Authorization` : `Bearer 鍵` |
+| ヘッダー2 | `Accept` : `application/vnd.github+json` |
+| 本文 | `{"ref":"main","inputs":{"dry_run":"false"}}` |
+| 通知 | 失敗したらメール |
+
+- 本文の `dry_run` を省くと「お試し」になり、投稿されない
+- 47分の起動は、17分の回が失敗したときの出し直し。投稿済みなら何も出さない
+- 25回を超えて続けて失敗すると、cron-job.org がジョブを自動で止める
+
 ### 2巡目
 `tools\make_schedule.py --start <2巡目の開始日> --round 2`（サイト紹介も混ぜて並べ直す）
 
@@ -101,7 +122,7 @@ schedule.csv ──(x_week.py)──▶ X予約一覧（14本）→ 確認 → x
 | `AUTOPOST_PAUSED` | `1` | 自動投稿を止める（消すと再開） |
 | `IG_STORY` | `1` | Instagram のストーリーズにも同じ画像を出す（リンクスタンプは API では付けられない） |
 
-投稿時刻を変えるときは `scripts/post.py` の `SLOT_TIME`（日本時間）を直す（`.github/workflows/post.yml` の cron は毎時のままでよい）。
+投稿時刻を変えるときは `scripts/post.py` の `SLOT_TIME`（日本時間）を直す（`.github/workflows/post.yml` の cron は毎時のままでよい。cron-job.org の時刻も合わせて直す）。
 
 ---
 

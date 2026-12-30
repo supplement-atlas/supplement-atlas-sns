@@ -5,6 +5,7 @@ on:
   schedule:
     # 毎時17分に動き、投稿時刻（朝7:17・夜21:17）を過ぎてまだ出していない枠があれば出す。
     # GitHub の定期実行は数時間遅れたり飛ばされたりするので、1日2回だけだと夜の分が抜けていた（2026-12）
+    # 時刻どおりの起動は cron-job.org から workflow_dispatch で行い、こちらは出し忘れを拾う予備（README 参照）
     - cron: "17 * * * *"
   workflow_dispatch:         # 手動実行（Actions の画面の「Run workflow」）
     inputs:
@@ -39,6 +40,10 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          # 必ず最新の main を読む。指定しないと起動した時点の版になり、
+          # 前の実行を待っていたときに古い投稿記録を見て二重投稿になる
+          ref: main
 
       - uses: actions/setup-python@v5
         with:
